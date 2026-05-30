@@ -47,8 +47,8 @@ services:
       MINIO_ROOT_PASSWORD: minioadmin
       MINIO_API_CORS_ALLOW_ORIGIN: "*"
     ports:
-      - "127.0.0.1:9000:9000" # Bind to localhost explicitly
-      - "127.0.0.1:9001:9001"
+      - "0.0.0.0:9000:9000"
+      - "0.0.0.0:9001:9001"
     volumes:
       - minio-data:/data
     healthcheck:
@@ -126,6 +126,7 @@ services:
     image: ${REGISTRY:-dograhai}/dograh-api:latest
     volumes:
       - shared-tmp:/tmp
+      - ./start_services_docker.sh:/app/scripts/start_services_docker.sh
     environment:
       # Core application config
       ENVIRONMENT: "${ENVIRONMENT:-local}"
@@ -189,8 +190,6 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
-      cloudflared:
-        condition: service_started
     healthcheck:
       test:
         [
@@ -239,7 +238,7 @@ services:
     container_name: tts-proxy
     environment:
       OPENROUTER_API_KEY: "${OPENROUTER_API_KEY}"
-      TTS_MODEL: "${TTS_MODEL:-openai/gpt-4o-mini-tts}"
+      TTS_MODEL: "${TTS_MODEL:-openai/gpt-4o-mini-tts-2025-12-15}"
     ports:
       - "8080:8080"
     networks:
@@ -252,6 +251,13 @@ services:
     command: tunnel --no-autoupdate --url http://api:8000 --metrics 0.0.0.0:2000
     ports:
       - "2000:2000" # Expose metrics endpoint
+    networks:
+      - app-network
+
+  cloudflared-ui:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared-ui
+    command: tunnel --no-autoupdate --url http://ui:3010
     networks:
       - app-network
 
